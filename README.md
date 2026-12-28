@@ -118,10 +118,6 @@ Grad-CAM is generated from the activations of the ResNet-50 `layer4` block. It p
 └── README.md
 ```
 
-## Application Preview
-
-![Application Demo](demo.png)
-
 ## Getting Started
 
 ### Prerequisites
