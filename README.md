@@ -4,6 +4,10 @@ A self-supervised learning approach for chest X-ray classification using **SimCL
 
 The trained model is deployed through a web application that supports single-image and batch inference, Grad-CAM visual explanations, and result reporting.
 
+## Application Preview
+
+![Application Demo](demo.png)
+
 ## Overview
 
 The project investigates the use of SimCLR (Simple Framework for Contrastive Learning of Visual Representations) for medical image classification. A ResNet-50 encoder pretrained using SimCLR is adapted to chest X-ray images and evaluated through linear evaluation and fine-tuning experiments.
