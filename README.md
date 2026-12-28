@@ -6,7 +6,7 @@ The trained model is deployed through a web application that supports single-ima
 
 ## Application Preview
 
-![Application Demo](demo.png)
+![Application Demo](simclr_screenshot.png)
 
 ## Overview
 
