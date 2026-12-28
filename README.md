@@ -1,112 +1,233 @@
-Overview
+# SimCLR-Based Pneumonia Detection from Chest X-Ray Images
 
-This project explores self-supervised learning (SimCLR) for medical image classification. A ResNet-50 encoder pretrained with SimCLR is adapted for chest X-ray pneumonia detection, then exposed through a small web app that supports single/batch inference and visual explanations.
+A self-supervised learning approach for chest X-ray classification using **SimCLR and ResNet-50**. This project explores how contrastive pretraining can be adapted to medical image classification, specifically distinguishing between normal and pneumonia chest X-ray images.
+
+The trained model is deployed through a web application that supports single-image and batch inference, Grad-CAM visual explanations, and result reporting.
+
+## Overview
+
+The project investigates the use of SimCLR (Simple Framework for Contrastive Learning of Visual Representations) for medical image classification. A ResNet-50 encoder pretrained using SimCLR is adapted to chest X-ray images and evaluated through linear evaluation and fine-tuning experiments.
 
 The repository includes:
 
-- A web workstation (React + Vite) for uploading X-rays, running inference, and inspecting results.
-- A FastAPI backend that loads the trained model and returns predictions + Grad-CAM heatmaps.
-- Training/evaluation notebooks comparing linear evaluation and fine-tuning on medical data, with and without class balancing.
-- A Dockerfile for running the full app as a single container.
+- A **React + Vite frontend** for uploading and analyzing chest X-ray images.
+- A **FastAPI backend** for model inference and Grad-CAM generation.
+- Training and evaluation notebooks comparing different experimental settings.
+- A Docker configuration for deploying the application in a single container.
 
-Features
+## Features
 
-- Pneumonia classification – predicts normal vs. pneumonia probabilities for a chest X-ray.
-- Grad-CAM explanations – generates class activation heatmaps (for normal/pneumonia) overlaid on the input image.
-- Test-time augmentation (TTA) – optional mirrored (horizontal-flip) inference averaged with the original prediction.
-- Interactive viewer – adjust heatmap opacity, zoom, brightness, contrast, inversion, and side-by-side comparison.
-- Batch workflow – queue multiple images, analyze them in one run, and track session history.
-- Threshold control – adjustable pneumonia decision threshold, with an "uncertain" warning near the threshold.
-- Export & reporting – export session results to CSV and print a report for the selected image.
-- Notes per image – attach free-text notes to a case during a session.
+### 1. Pneumonia Classification
+- Classifies chest X-ray images into two categories: Normal and Pneumonia.
+- Displays predicted probabilities for both classes.
+- Supports individual and batch image analysis.
 
-How it works
+### 2. Grad-CAM Explainability
+- Generates class activation heatmaps for Normal and Pneumonia predictions.
+- Overlays heatmaps on the original chest X-ray.
+- Allows users to inspect image regions that influence the model's predictions.
 
-- Backbone: ResNet-50 (adapted for 224×224 CXR input: 3×3 stride-1 stem, no max pooling, identity FC).
-- Head: Linear classifier (2048 -> 2) on top of the SimCLR-trained backbone.
-- Checkpoint: linear_eval_simclr_cxr.pt loaded from Hugging Face at runtime
-(Elshaday/SimCLR_medical_image_classification).
-- Preprocessing: resize to 224×224, ImageNet normalization.
-- Explainability: Grad-CAM computed from layer4 activations for the selected class.
+### 3. Test-Time Augmentation (TTA)
+- Supports optional horizontal-flip augmentation.
+- Averages predictions from the original and mirrored images to produce the final probabilities.
 
-Project structure
+### 4. Interactive Image Viewer
+- Adjust heatmap opacity.
+- Zoom into images.
+- Adjust brightness and contrast.
+- Invert image colors.
+- Compare original images and heatmaps side by side.
 
+### 5. Batch Analysis
+- Upload and analyze multiple chest X-ray images.
+- Track results within the current session.
+- Review predictions for individual images.
+
+### 6. Result Management
+- Adjust the pneumonia classification threshold.
+- Display an uncertainty warning for predictions close to the threshold.
+- Add notes to individual cases.
+- Export session results as CSV.
+- Generate printable reports for selected images.
+
+## Model Architecture
+
+The classification model consists of a SimCLR-pretrained ResNet-50 backbone and a linear classification head.
+
+| Component | Configuration |
+|---|---|
+| Self-supervised learning | SimCLR |
+| Backbone | ResNet-50 |
+| Input resolution | 224 × 224 |
+| Stem | 3 × 3 convolution, stride 1 |
+| Max pooling | Removed |
+| Feature dimension | 2048 |
+| Classification head | Linear (2048 → 2) |
+| Output classes | Normal, Pneumonia |
+| Explainability | Grad-CAM |
+| Model checkpoint | `linear_eval_simclr_cxr.pt` |
+
+### Model Weights
+
+The trained checkpoint is hosted on Hugging Face:
+
+**[Elshaday/SimCLR_medical_image_classification](https://huggingface.co/Elshaday/SimCLR_medical_image_classification)**
+
+The backend downloads the checkpoint automatically when the application starts for the first time.
+
+### Preprocessing
+
+Input chest X-ray images undergo the following preprocessing:
+
+1. Image loading.
+2. Resizing to 224 × 224 pixels.
+3. ImageNet normalization.
+4. Conversion into tensors for model inference.
+
+### Grad-CAM
+
+Grad-CAM is generated from the activations of the ResNet-50 `layer4` block. It provides visual explanations by highlighting regions that contribute to the selected class prediction.
+
+## Project Structure
+
+```text
 .
 ├── backend/
-│   ├── main.py                 # FastAPI app: /api/health, /api/predict, static serving
+│   ├── main.py
 │   └── requirements.txt
+│
 ├── frontend/
-│   ├── src/                    # React + TypeScript workstation UI
+│   ├── src/
 │   ├── index.html
 │   ├── package.json
-│   └── vite.config.ts          # Dev proxy: /api -> http://localhost:8000
+│   └── vite.config.ts
+│
 ├── SIMCLR_Linear_Evaluation_Using_Medical_Data_With_Data_Balancing.ipynb
 ├── SIMCLR_Linear_Evaluation_Using_Medical_Data_Without_Class_Balancing.ipynb
 ├── SIMCLR_Linear_Evaluation_Using_Non_Medical_Data.ipynb
 ├── SIMCLR_Fine_Tuning_Using_Medical_Data_With_Class_Balancing.ipynb
 ├── SIMCLR_Fine_Tuning_Using_Medical_Data_Without_Class_Balancing.ipynb
+│
 ├── Finetuning Simclr using a medical vs non medical dataset.pptx.pdf
-├── Dockerfile                  # Multi-stage build (frontend + backend)
+├── Dockerfile
 ├── demo.png
 └── README.md
+```
 
-Getting started
+## Application Preview
 
-Prerequisites
+![Application Demo](demo.png)
 
-- Python 3.11+ (recommended)
-- Node.js 20+ (for the frontend)
-- (Optional) CUDA-capable GPU; runs on CPU as well
+## Getting Started
 
-Run locally (development)
+### Prerequisites
 
-1. Start the backend (downloads the model checkpoint from Hugging Face on first run):
+- Python 3.11 or later
+- Node.js 20 or later
+- npm
+- Optional: CUDA-compatible GPU
 
+The application can also run on CPU, although inference may be slower.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/ElshadayD/simclr-based--pnemonia-detector.git
+cd simclr-based--pnemonia-detector
+```
+
+### 2. Start the Backend
+
+```bash
 cd backend
+
 pip install -r requirements.txt
+
 uvicorn main:app --reload
+```
 
-The API will be available at http://localhost:8000.
+The backend will be available at:
 
-2. Start the frontend (in a separate terminal):
+```text
+http://localhost:8000
+```
 
+### 3. Start the Frontend
+
+Open another terminal:
+
+```bash
 cd frontend
+
 npm install
+
 npm run dev
+```
 
-Open http://localhost:5173. The Vite dev server proxies /api requests to the backend.
+Open the application at:
 
-Run with Docker
+```text
+http://localhost:5173
+```
 
-Build and run the full app (frontend built and served by the backend):
+The Vite development server automatically proxies API requests to the FastAPI backend.
 
+## Run with Docker
+
+The repository includes a multi-stage Dockerfile that builds the frontend and serves it through the backend.
+
+Build the image:
+
+```bash
 docker build -t cxr .
+```
+
+Run the container:
+
+```bash
 docker run -p 7860:7860 cxr
+```
 
-Then open http://localhost:7860.
+Open:
 
-API
+```text
+http://localhost:7860
+```
 
-GET /api/health
+## API Reference
 
-Checks that the model can be loaded.
+### Health Check
 
-Response (200):
+**GET `/api/health`**
 
-{ "ready": true, "device": "cpu" }
+Checks whether the model is loaded and ready for inference.
 
-POST /api/predict
+Example response:
 
-Runs pneumonia classification on an uploaded image.
+```json
+{
+  "ready": true,
+  "device": "cpu"
+}
+```
 
-Form fields:
+### Image Prediction
 
-- file (required): PNG/JPEG chest X-ray image (max 10 MB)
-- tta (optional, default false): enable mirrored test-time augmentation
-- cam (optional, default true): return Grad-CAM heatmaps
+**POST `/api/predict`**
 
-Response (200):
+Accepts a chest X-ray image and returns classification probabilities and optional Grad-CAM visualizations.
 
+**Form parameters:**
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `file` | File | Required | PNG or JPEG chest X-ray image (maximum 10 MB) |
+| `tta` | Boolean | `false` | Enables horizontal-flip test-time augmentation |
+| `cam` | Boolean | `true` | Enables Grad-CAM generation |
+
+Example response:
+
+```json
 {
   "normal": 0.12,
   "pneumonia": 0.88,
@@ -115,27 +236,50 @@ Response (200):
     "pneumonia": "data:image/png;base64,..."
   }
 }
+```
 
-Notebooks
+## Research Experiments
 
-The notebooks document the SimCLR-based experiments behind the detector:
+The repository contains five notebooks documenting the experiments conducted during model development.
 
-- SIMCLR_Linear_Evaluation_Using_Medical_Data_With_Data_Balancing.ipynb
-- SIMCLR_Linear_Evaluation_Using_Medical_Data_Without_Class_Balancing.ipynb
-- SIMCLR_Linear_Evaluation_Using_Non_Medical_Data.ipynb
-- SIMCLR_Fine_Tuning_Using_Medical_Data_With_Class_Balancing.ipynb
-- SIMCLR_Fine_Tuning_Using_Medical_Data_Without_Class_Balancing.ipynb
+| Notebook | Experiment |
+|---|---|
+| `SIMCLR_Linear_Evaluation_Using_Medical_Data_With_Data_Balancing.ipynb` | Linear evaluation with class balancing |
+| `SIMCLR_Linear_Evaluation_Using_Medical_Data_Without_Class_Balancing.ipynb` | Linear evaluation without class balancing |
+| `SIMCLR_Linear_Evaluation_Using_Non_Medical_Data.ipynb` | Linear evaluation using non-medical pretraining data |
+| `SIMCLR_Fine_Tuning_Using_Medical_Data_With_Class_Balancing.ipynb` | Fine-tuning with class balancing |
+| `SIMCLR_Fine_Tuning_Using_Medical_Data_Without_Class_Balancing.ipynb` | Fine-tuning without class balancing |
 
-Supporting material: Finetuning Simclr using a medical vs non medical dataset.pptx.pdf.
+These experiments investigate how pretraining data, class distribution, and adaptation strategies influence pneumonia classification performance.
 
-Limitations & disclaimer
+Additional supporting material is available in:
 
-- This is a research demo, not a medical device.
-- Predictions may be wrong and should not be used for diagnosis, triage, or treatment decisions.
-- Performance depends on the training data, class balance, and domain shift; real-world clinical images may differ significantly.
-- The demo app has no authentication or rate limiting. Add appropriate access controls before exposing it publicly, especially with real images.
+`Finetuning Simclr using a medical vs non medical dataset.pptx.pdf`
 
-Acknowledgments
+## Limitations and Disclaimer
 
-- SimCLR (Chen et al.) for the self-supervised learning framework that inspired the approach.
-- Model weights hosted on Hugging Face.
+**This project is a research prototype, not a clinically validated medical device.**
+
+- Predictions may be incorrect.
+- The model should not be used for diagnosis, patient triage, or treatment decisions.
+- Performance may vary across hospitals, imaging devices, populations, and acquisition conditions.
+- Grad-CAM visualizations indicate model activation patterns and should not be interpreted as clinically validated explanations.
+- The application currently does not include authentication or rate limiting. Appropriate security controls are required before public deployment, particularly when handling real patient images.
+
+## Acknowledgments
+
+- [SimCLR](https://arxiv.org/abs/2002.05709) by Ting Chen and colleagues for the self-supervised contrastive learning framework.
+- [Hugging Face](https://huggingface.co/) for model hosting and distribution.
+
+## Author
+
+**Elshaday Desalegn Asfaw**
+
+AI Researcher | Machine Learning | Deep Learning | NLP | Computer Vision
+
+- GitHub: [@ElshadayD](https://github.com/ElshadayD)
+- Model: [SimCLR Medical Image Classification](https://huggingface.co/Elshaday/SimCLR_medical_image_classification)
+
+---
+
+*This project was developed to explore the application of self-supervised representation learning to medical image classification.*
